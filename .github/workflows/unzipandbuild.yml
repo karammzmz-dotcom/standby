@@ -25,9 +25,17 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Build debug APK
+      - name: Build debug APK (retries if Maven rate-limits the runner)
         working-directory: standby-clock
-        run: gradle --no-daemon assembleDebug
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if gradle --no-daemon assembleDebug; then
+              exit 0
+            fi
+            echo "Attempt $attempt failed (likely HTTP 429 from Maven). Waiting before retry..."
+            sleep $((attempt * 90))
+          done
+          exit 1
 
       - uses: actions/upload-artifact@v4
         with:
